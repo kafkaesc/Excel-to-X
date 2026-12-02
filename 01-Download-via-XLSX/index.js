@@ -1,6 +1,17 @@
 console.log('Running Download-via-XLSX...\n');
 
+// Job settings: edit these for each spreadsheet
+const inputFile = 'in.xlsx';
 const baseUri = 'https://www.jaredhettinger.io/lit/txt/';
+
+// Build the download URL and the saved file name for one row. Row keys
+// are the column headers from the first row of the sheet.
+function buildDownload(row) {
+	return {
+		uri: `${baseUri}${row['Author Last Name']} - ${row['Work Title']}.txt`,
+		saveAs: `${row['Author First Name']} ${row['Author Last Name']} x ${row['Work Title']}.txt`,
+	};
+}
 
 // Give up on a request if the server sends nothing for this many ms
 const requestTimeoutMs = 30000;
@@ -36,7 +47,7 @@ async function download(uri, saveAs, context) {
 
 async function main() {
 	const workbook = new ex.Workbook();
-	await workbook.xlsx.readFile('./in.xlsx');
+	await workbook.xlsx.readFile(inputFile);
 
 	workbook.eachSheet((sheet) => {
 		const headers = {};
@@ -53,15 +64,13 @@ async function main() {
 
 			// Uncomment below to log the data on each row
 			// console.log(`${sheet.name} Row ${rowNumber}: `, rowData);
-			const downloadSlug = `${rowData['Author Last Name']} - ${rowData['Work Title']}.txt`;
-			const downloadUri = `${baseUri}${downloadSlug}`;
-			const saveAs = `${rowData['Author First Name']} ${rowData['Author Last Name']} x ${rowData['Work Title']}.txt`;
+			const { uri, saveAs } = buildDownload(rowData);
 			const context = {
 				row: rowNumber,
 				rowData,
 				sheetName: sheet.name,
 			};
-			promises.push(download(downloadUri, saveAs, context));
+			promises.push(download(uri, saveAs, context));
 		});
 	});
 

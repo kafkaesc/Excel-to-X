@@ -1,6 +1,17 @@
 console.log('Running Download-via-TSV...\n');
 
+// Job settings: edit these for each spreadsheet
+const inputFile = 'in.tsv';
 const baseUri = 'https://www.jaredhettinger.io/lit/txt/';
+
+// Build the download URL and the saved file name for one row. Row keys
+// are the column headers from the first row of the file.
+function buildDownload(row) {
+	return {
+		uri: `${baseUri}${row['Author Last Name']} - ${row['Work Title']}.txt`,
+		saveAs: `${row['Work Title']} by ${row['Author First Name']} ${row['Author Last Name']}.txt`,
+	};
+}
 
 // Give up on a request if the server sends nothing for this many ms
 const requestTimeoutMs = 30000;
@@ -42,7 +53,7 @@ async function download(uri, saveAs, context) {
 		});
 }
 
-fs.createReadStream('in.tsv')
+fs.createReadStream(inputFile)
 	.pipe(fr)
 	.on('data', ({ record: row, info }) => {
 		// Row number as it appears in Excel: the header row, plus any blank
@@ -51,11 +62,9 @@ fs.createReadStream('in.tsv')
 
 		// Uncomment below to log the data on each row
 		// console.log(`Row ${rowNumber}: `, row);
-		const downloadSlug = `${row['Author Last Name']} - ${row['Work Title']}.txt`;
-		const downloadUri = `${baseUri}${downloadSlug}`;
-		const saveAs = `${row['Work Title']} by ${row['Author First Name']} ${row['Author Last Name']}.txt`;
+		const { uri, saveAs } = buildDownload(row);
 		const context = { row: rowNumber, rowData: row };
-		const promise = download(downloadUri, saveAs, context);
+		const promise = download(uri, saveAs, context);
 		promises.push(promise);
 	})
 	.on('end', () => {
