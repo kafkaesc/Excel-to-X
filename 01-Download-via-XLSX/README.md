@@ -1,8 +1,8 @@
-# Download-via-XLSX
+# Download via XLSX
 
 Built by Jared Hettinger
 
-This unit contains a node project that will parse data from the `in.xlsx` file and make calls to download those files.
+This unit contains a Node project that will parse data from the `in.xlsx` file and make calls to download those files.
 
 ## To Install
 
@@ -16,11 +16,11 @@ This unit contains a node project that will parse data from the `in.xlsx` file a
 
 ## To Clean
 
-Run `npm run clean`. This script deletes the an existing `errors.json` file, deletes everything in the `/out/` folder, and restores the `/out/.gitkeep` file
+Run `npm run clean`. This script deletes an existing `errors.json` file, deletes everything in the `/out/` folder, and leaves the `/out/.gitkeep` file in place.
 
 ## Technologies Used
 
 1. [Node](https://nodejs.org)
-2. [SheetJS](https://www.npmjs.com/package/xlsx)
+2. [ExcelJS](https://www.npmjs.com/package/exceljs)
 3. [Axios](https://www.npmjs.com/package/axios)
 4. [XLSX/Office Open XML Workbook](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-xlsx/)

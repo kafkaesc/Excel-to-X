@@ -1,6 +1,6 @@
 *.logs
 errors.json
-music.db
+*.db
 .DS_Store
 .env
 .env.development.local
@@ -11,4 +11,3 @@ music.db
 .vscode
 logs
 node_modules
-package-lock.json

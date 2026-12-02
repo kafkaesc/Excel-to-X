@@ -2,7 +2,7 @@
 
 Built by Jared Hettinger
 
-This unit contains a node project that will parse data from the `in.csv` file and make calls to download those files.
+This unit contains a Node project that will parse data from the `in.csv` file and make calls to download those files.
 
 ## To Install
 
@@ -16,7 +16,7 @@ This unit contains a node project that will parse data from the `in.csv` file an
 
 ## To Clean
 
-Run `npm run clean`. This script deletes the an existing `errors.json` file, deletes everything in the `/out/` folder, and restores the `/out/.gitkeep` file
+Run `npm run clean`. This script deletes an existing `errors.json` file, deletes everything in the `/out/` folder, and leaves the `/out/.gitkeep` file in place.
 
 ## Technologies Used
 
