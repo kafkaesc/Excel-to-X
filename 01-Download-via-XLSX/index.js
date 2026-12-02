@@ -1,5 +1,8 @@
 console.log('Running Download-via-XLSX...\n');
 
+// Resolve relative paths from this script's folder.
+process.chdir(__dirname);
+
 // Job settings: edit these for each spreadsheet
 const baseUri = 'https://www.jaredhettinger.io/lit/txt/';
 const inputFile = 'in.xlsx';
@@ -25,10 +28,10 @@ const ax = require('axios');
 const ex = require('exceljs');
 const fs = require('fs');
 
-// Initiate empty errors array for logging any failed rows
+// Initialize empty errors array for logging any failed rows
 const errors = [];
 
-// Initiate empty promises array for tracking all downloads
+// Initialize empty promises array for tracking all downloads
 const promises = [];
 
 async function download(uri, saveAs, context) {
