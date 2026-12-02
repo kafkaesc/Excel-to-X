@@ -11,4 +11,3 @@ errors.json
 .vscode
 logs
 node_modules
-package-lock.json
