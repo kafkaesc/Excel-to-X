@@ -1,6 +1,6 @@
 *.logs
 errors.json
-music.db
+*.db
 .DS_Store
 .env
 .env.development.local
