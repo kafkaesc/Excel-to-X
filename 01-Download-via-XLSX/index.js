@@ -1,8 +1,8 @@
 console.log('Running Download-via-XLSX...\n');
 
 // Job settings: edit these for each spreadsheet
-const inputFile = 'in.xlsx';
 const baseUri = 'https://www.jaredhettinger.io/lit/txt/';
+const inputFile = 'in.xlsx';
 
 // Build the download URL and the saved file name for one row. Row keys
 // are the column headers from the first row of the sheet.
@@ -12,6 +12,10 @@ function buildDownload(row) {
 		saveAs: `${row['Author First Name']} ${row['Author Last Name']} x ${row['Work Title']}.txt`,
 	};
 }
+
+// Set to true to log each row as it's processed. Useful for debugging,
+// but will slow down the process.
+const printRowLogs = false;
 
 // Give up on a request if the server sends nothing for this many ms
 const requestTimeoutMs = 30000;
@@ -62,8 +66,8 @@ async function main() {
 				rowData[headers[colNumber]] = cell.value;
 			});
 
-			// Uncomment below to log the data on each row
-			// console.log(`${sheet.name} Row ${rowNumber}: `, rowData);
+			if (printRowLogs)
+				console.log(`${sheet.name} Row ${rowNumber}: `, rowData);
 			const { uri, saveAs } = buildDownload(rowData);
 			const context = {
 				row: rowNumber,

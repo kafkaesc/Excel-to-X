@@ -1,8 +1,8 @@
 console.log('Running Download-via-CSV...\n');
 
 // Job settings: edit these for each spreadsheet
-const inputFile = 'in.csv';
 const baseUri = 'https://www.jaredhettinger.io/lit/txt/';
+const inputFile = 'in.csv';
 
 // Build the download URL and the saved file name for one row. Row keys
 // are the column headers from the first row of the file.
@@ -12,6 +12,10 @@ function buildDownload(row) {
 		saveAs: `${row['Work Title']} by ${row['Author First Name']} ${row['Author Last Name']}.txt`,
 	};
 }
+
+// Set to true to log each row as it's processed. Useful for debugging,
+// but will slow down the process.
+const printRowLogs = false;
 
 // Give up on a request if the server sends nothing for this many ms
 const requestTimeoutMs = 30000;
@@ -60,8 +64,7 @@ fs.createReadStream(inputFile)
 		// rows and data rows up to and including this one
 		const rowNumber = info.records + info.empty_lines + 1;
 
-		// Uncomment below to log the data on each row
-		// console.log(`Row ${rowNumber}: `, row);
+		if (printRowLogs) console.log(`Row ${rowNumber}: `, row);
 		const { uri, saveAs } = buildDownload(row);
 		const context = { row: rowNumber, rowData: row };
 		const promise = download(uri, saveAs, context);
