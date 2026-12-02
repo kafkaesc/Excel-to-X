@@ -1,6 +1,24 @@
 console.log('Running Download-via-TSV...\n');
 
+// Resolve relative paths from this script's folder.
+process.chdir(__dirname);
+
+// Job settings: edit these for each spreadsheet
 const baseUri = 'https://www.jaredhettinger.io/lit/txt/';
+const inputFile = 'in.tsv';
+
+// Build the download URL and the saved file name for one row. Row keys
+// are the column headers from the first row of the file.
+function buildDownload(row) {
+	return {
+		uri: `${baseUri}${row['Author Last Name']} - ${row['Work Title']}.txt`,
+		saveAs: `${row['Work Title']} by ${row['Author First Name']} ${row['Author Last Name']}.txt`,
+	};
+}
+
+// Set to true to log each row as it's processed. Useful for debugging,
+// but will slow down the process.
+const printRowLogs = false;
 
 // Give up on a request if the server sends nothing for this many ms
 const requestTimeoutMs = 30000;
@@ -18,10 +36,10 @@ const fr = cp.parse({
 	trim: true,
 });
 
-// Initiate empty errors array for logging any failed rows
+// Initialize empty errors array for logging any failed rows
 const errors = [];
 
-// Initiate empty promises array for tracking all downloads
+// Initialize empty promises array for tracking all downloads
 const promises = [];
 
 async function download(uri, saveAs, context) {
@@ -42,20 +60,17 @@ async function download(uri, saveAs, context) {
 		});
 }
 
-fs.createReadStream('in.tsv')
+fs.createReadStream(inputFile)
 	.pipe(fr)
 	.on('data', ({ record: row, info }) => {
 		// Row number as it appears in Excel: the header row, plus any blank
 		// rows and data rows up to and including this one
 		const rowNumber = info.records + info.empty_lines + 1;
 
-		// Uncomment below to log the data on each row
-		// console.log(`Row ${rowNumber}: `, row);
-		const downloadSlug = `${row['Author Last Name']} - ${row['Work Title']}.txt`;
-		const downloadUri = `${baseUri}${downloadSlug}`;
-		const saveAs = `${row['Work Title']} by ${row['Author First Name']} ${row['Author Last Name']}.txt`;
+		if (printRowLogs) console.log(`Row ${rowNumber}: `, row);
+		const { uri, saveAs } = buildDownload(row);
 		const context = { row: rowNumber, rowData: row };
-		const promise = download(downloadUri, saveAs, context);
+		const promise = download(uri, saveAs, context);
 		promises.push(promise);
 	})
 	.on('end', () => {

@@ -1,6 +1,24 @@
 console.log('Running Download-via-XLSX...\n');
 
+// Resolve relative paths from this script's folder.
+process.chdir(__dirname);
+
+// Job settings: edit these for each spreadsheet
 const baseUri = 'https://www.jaredhettinger.io/lit/txt/';
+const inputFile = 'in.xlsx';
+
+// Build the download URL and the saved file name for one row. Row keys
+// are the column headers from the first row of the sheet.
+function buildDownload(row) {
+	return {
+		uri: `${baseUri}${row['Author Last Name']} - ${row['Work Title']}.txt`,
+		saveAs: `${row['Author First Name']} ${row['Author Last Name']} x ${row['Work Title']}.txt`,
+	};
+}
+
+// Set to true to log each row as it's processed. Useful for debugging,
+// but will slow down the process.
+const printRowLogs = false;
 
 // Give up on a request if the server sends nothing for this many ms
 const requestTimeoutMs = 30000;
@@ -10,10 +28,10 @@ const ax = require('axios');
 const ex = require('exceljs');
 const fs = require('fs');
 
-// Initiate empty errors array for logging any failed rows
+// Initialize empty errors array for logging any failed rows
 const errors = [];
 
-// Initiate empty promises array for tracking all downloads
+// Initialize empty promises array for tracking all downloads
 const promises = [];
 
 async function download(uri, saveAs, context) {
@@ -36,7 +54,7 @@ async function download(uri, saveAs, context) {
 
 async function main() {
 	const workbook = new ex.Workbook();
-	await workbook.xlsx.readFile('./in.xlsx');
+	await workbook.xlsx.readFile(inputFile);
 
 	workbook.eachSheet((sheet) => {
 		const headers = {};
@@ -51,17 +69,15 @@ async function main() {
 				rowData[headers[colNumber]] = cell.value;
 			});
 
-			// Uncomment below to log the data on each row
-			// console.log(`${sheet.name} Row ${rowNumber}: `, rowData);
-			const downloadSlug = `${rowData['Author Last Name']} - ${rowData['Work Title']}.txt`;
-			const downloadUri = `${baseUri}${downloadSlug}`;
-			const saveAs = `${rowData['Author First Name']} ${rowData['Author Last Name']} x ${rowData['Work Title']}.txt`;
+			if (printRowLogs)
+				console.log(`${sheet.name} Row ${rowNumber}: `, rowData);
+			const { uri, saveAs } = buildDownload(rowData);
 			const context = {
 				row: rowNumber,
 				rowData,
 				sheetName: sheet.name,
 			};
-			promises.push(download(downloadUri, saveAs, context));
+			promises.push(download(uri, saveAs, context));
 		});
 	});
 
