@@ -2,6 +2,9 @@ console.log('Running Download-via-XLSX...\n');
 
 const baseUri = 'https://www.jaredhettinger.io/lit/txt/';
 
+// Give up on a request if the server sends nothing for this many ms
+const requestTimeoutMs = 30000;
+
 // Setup objects for axios, file system, and the file reader
 const ax = require('axios');
 const ex = require('exceljs');
@@ -15,12 +18,11 @@ const promises = [];
 
 async function download(uri, saveAs, context) {
     await ax
-        .get(uri, { responseType: 'stream' })
+        .get(uri, { responseType: 'stream', timeout: requestTimeoutMs })
         .then((res) => {
             console.log(`Downloading file from ${uri}`);
             const newFile = fs.createWriteStream(`./out/${saveAs}`);
             res.data.pipe(newFile);
-            newFile.on('finish', () => newFile.close());
         })
         .catch((err) => {
             const errMessage = `Error on sheet '${context.sheetName}', row '${context.row}' downloading file from '${uri}'`;
@@ -50,12 +52,12 @@ async function main() {
             });
 
             // Uncomment below to log the data on each row
-            // console.log(`${sheet.name} Row ${rowNumber - 1}: `, rowData);
+            // console.log(`${sheet.name} Row ${rowNumber}: `, rowData);
             const downloadSlug = `${rowData['Author Last Name']} - ${rowData['Work Title']}.txt`;
             const downloadUri = `${baseUri}${downloadSlug}`;
             const saveAs = `${rowData['Author First Name']} ${rowData['Author Last Name']} x ${rowData['Work Title']}.txt`;
             const context = {
-                row: rowNumber - 1,
+                row: rowNumber,
                 rowData,
                 sheetName: sheet.name,
             };
