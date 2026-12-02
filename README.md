@@ -6,6 +6,8 @@ SaaS solutions for [PaaS problems](#-what-is-a-paas-problem). Excel-to-X is a pr
 
 ## 🚀 Projects
 
+If you are new to this project and want to see how you might use it, please visit the [walkthrough](WALKTHROUGH.md).
+
 - [Download-via-XLSX](01-Download-via-XLSX/README.md): Parse data from the `in.xlsx` file to download files to the `/out/` folder
 - [Download-via-CSV](02-Download-via-CSV/README.md): Parse data from the `in.csv` file to download files to the `/out/` folder
 - [Download-via-TSV](03-Download-via-TSV/README.md): Parse data from the `in.tsv` file to download files to the `/out/` folder
