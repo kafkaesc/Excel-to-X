@@ -16,41 +16,41 @@ const errors = [];
 const promises = [];
 
 function insertSong(title, artist, album, year) {
-    const sqlScript = `INSERT INTO Songs (Title, Artist, Album, Year) VALUES ('${sani(
-        title
-    )}', '${sani(artist)}', '${sani(album)}', ${year})`;
-    db.run(sqlScript, [], (err) => {
-        if (err) {
-            console.error(`Error running:\n${sqlScript}\n${err}`);
-        }
-    });
-    console.log('▶️ ' + sqlScript);
+	const sqlScript = `INSERT INTO Songs (Title, Artist, Album, Year) VALUES ('${sani(
+		title,
+	)}', '${sani(artist)}', '${sani(album)}', ${year})`;
+	db.run(sqlScript, [], (err) => {
+		if (err) {
+			console.error(`Error running:\n${sqlScript}\n${err}`);
+		}
+	});
+	console.log('▶️ ' + sqlScript);
 }
 
 function sani(st) {
-    return st.replace(/\'/g, "''");
+	return st.replace(/\'/g, "''");
 }
 
 let i = 1;
 fs.createReadStream('in.csv')
-    .pipe(fr)
-    .on('data', (row) => {
-        // Uncomment below to log the data on each row
-        // console.log(`Row ${i}: `, row);
-        insertSong(row.Title, row.Artist, row.Album, row.Year);
-        i++;
-    })
-    .on('end', () => {
-        // Once all promises have resolved, check for errors and close
-        Promise.all(promises).then(() => {
-            if (errors.length > 0) {
-                const errMessage = `\n${errors.length} error(s) found, logging to errors.json\n`;
-                console.log(errMessage);
-                fs.writeFile('errors.json', JSON.stringify(errors), () => {});
-            } else {
-                console.log('\nDownloads finished, no errors found\n');
-            }
-            db.close();
-            console.log('Closing...\n');
-        });
-    });
+	.pipe(fr)
+	.on('data', (row) => {
+		// Uncomment below to log the data on each row
+		// console.log(`Row ${i}: `, row);
+		insertSong(row.Title, row.Artist, row.Album, row.Year);
+		i++;
+	})
+	.on('end', () => {
+		// Once all promises have resolved, check for errors and close
+		Promise.all(promises).then(() => {
+			if (errors.length > 0) {
+				const errMessage = `\n${errors.length} error(s) found, logging to errors.json\n`;
+				console.log(errMessage);
+				fs.writeFile('errors.json', JSON.stringify(errors), () => {});
+			} else {
+				console.log('\nDownloads finished, no errors found\n');
+			}
+			db.close();
+			console.log('Closing...\n');
+		});
+	});

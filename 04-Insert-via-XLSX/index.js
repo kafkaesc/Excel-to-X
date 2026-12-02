@@ -11,48 +11,48 @@ const db = new sq.Database(dbFilename);
 const errors = [];
 
 function insertSong(title, artist, album, year) {
-    const sqlScript = `INSERT INTO Songs (Title, Artist, Album, Year) VALUES ('${sani(
-        title,
-    )}', '${sani(artist)}', '${sani(album)}', ${year})`;
-    db.run(sqlScript, [], (err) => {
-        if (err) {
-            console.error(`Error running:\n${sqlScript}\n${err}`);
-        }
-    });
-    console.log('▶️ ' + sqlScript);
+	const sqlScript = `INSERT INTO Songs (Title, Artist, Album, Year) VALUES ('${sani(
+		title,
+	)}', '${sani(artist)}', '${sani(album)}', ${year})`;
+	db.run(sqlScript, [], (err) => {
+		if (err) {
+			console.error(`Error running:\n${sqlScript}\n${err}`);
+		}
+	});
+	console.log('▶️ ' + sqlScript);
 }
 
 function sani(st) {
-    return st.replace(/\'/g, "''");
+	return st.replace(/\'/g, "''");
 }
 
 async function main() {
-    const workbook = new ex.Workbook();
-    await workbook.xlsx.readFile('./in.xlsx');
+	const workbook = new ex.Workbook();
+	await workbook.xlsx.readFile('./in.xlsx');
 
-    workbook.eachSheet((sheet) => {
-        const headers = {};
-        sheet.getRow(1).eachCell((cell, colNumber) => {
-            headers[colNumber] = cell.value;
-        });
+	workbook.eachSheet((sheet) => {
+		const headers = {};
+		sheet.getRow(1).eachCell((cell, colNumber) => {
+			headers[colNumber] = cell.value;
+		});
 
-        sheet.eachRow((row, rowNumber) => {
-            if (rowNumber === 1) return;
-            const rowData = {};
-            row.eachCell((cell, colNumber) => {
-                rowData[headers[colNumber]] = cell.value;
-            });
+		sheet.eachRow((row, rowNumber) => {
+			if (rowNumber === 1) return;
+			const rowData = {};
+			row.eachCell((cell, colNumber) => {
+				rowData[headers[colNumber]] = cell.value;
+			});
 
-            // Uncomment below to log the data on each row
-            // console.log(`${sheet.name} Row ${rowNumber - 1}: `, rowData);
-            insertSong(
-                rowData.Title,
-                rowData.Artist,
-                rowData.Album,
-                rowData.Year,
-            );
-        });
-    });
+			// Uncomment below to log the data on each row
+			// console.log(`${sheet.name} Row ${rowNumber - 1}: `, rowData);
+			insertSong(
+				rowData.Title,
+				rowData.Artist,
+				rowData.Album,
+				rowData.Year,
+			);
+		});
+	});
 }
 
 main();
