@@ -16,7 +16,7 @@ This unit contains a Node project that will parse data from the `in.xlsx` file a
 
 ## To Clean
 
-Run `npm run clean`. This script deletes an existing `errors.json` file, deletes everything in the `/out/` folder, and restores the `/out/.gitkeep` file.
+Run `npm run clean`. This script deletes an existing `errors.json` file, deletes everything in the `/out/` folder, and leaves the `/out/.gitkeep` file in place.
 
 ## Technologies Used
 
