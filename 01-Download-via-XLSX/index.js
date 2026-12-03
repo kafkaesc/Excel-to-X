@@ -23,10 +23,11 @@ const printRowLogs = false;
 // Give up on a request if the server sends nothing for this many ms
 const requestTimeoutMs = 30000;
 
-// Setup objects for axios, file system, and the file reader
+// Setup objects for axios, file system, stream pipeline, and the file reader
 const ax = require('axios');
 const ex = require('exceljs');
 const fs = require('fs');
+const { pipeline } = require('stream/promises');
 
 // Initialize empty errors array for logging any failed rows
 const errors = [];
@@ -34,22 +35,32 @@ const errors = [];
 // Initialize empty promises array for tracking all downloads
 const promises = [];
 
+// Remove errors from a previous run
+fs.rmSync('errors.json', { force: true });
+
 async function download(uri, saveAs, context) {
-	await ax
-		.get(uri, { responseType: 'stream', timeout: requestTimeoutMs })
-		.then((res) => {
-			console.log(`Downloading file from ${uri}`);
-			const newFile = fs.createWriteStream(`./out/${saveAs}`);
-			res.data.pipe(newFile);
-		})
-		.catch((err) => {
-			const errMessage = `Error on sheet '${context.sheetName}', row '${context.row}' downloading file from '${uri}'`;
-			errors.push({
-				caughtError: err,
-				message: errMessage,
-				rowData: context.rowData,
-			});
+	const filePath = `./out/${saveAs}`;
+	try {
+		const res = await ax.get(uri, {
+			responseType: 'stream',
+			timeout: requestTimeoutMs,
 		});
+		console.log(`Downloading file from ${uri}`);
+
+		// Wait for the whole file to be written, so failures partway
+		// through are caught below
+		await pipeline(res.data, fs.createWriteStream(filePath));
+	} catch (err) {
+		// Don't leave a partial file behind
+		fs.rmSync(filePath, { force: true });
+
+		const errMessage = `Error on sheet '${context.sheetName}', row '${context.row}' downloading file from '${uri}'`;
+		errors.push({
+			caughtError: err,
+			message: errMessage,
+			rowData: context.rowData,
+		});
+	}
 }
 
 async function main() {
@@ -83,12 +94,17 @@ async function main() {
 
 	// Once all promises have resolved, check for errors and close
 	await Promise.all(promises);
-	if (errors.length > 0) {
-		const errMessage = `\n${errors.length} error(s) found, logging to errors.json\n`;
-		console.log(errMessage);
+	const total = promises.length;
+	const failed = errors.length;
+	if (failed > 0) {
+		const summary = `${total - failed} of ${total} rows downloaded, ${failed} failed (see errors.json)`;
+		console.log(`\n${summary}\n`);
 		fs.writeFile('errors.json', JSON.stringify(errors), () => {});
+
+		// Exit with a failure code
+		process.exitCode = 1;
 	} else {
-		console.log('\nDownloads finished, no errors found\n');
+		console.log(`\nAll ${total} rows downloaded, no errors found\n`);
 	}
 	console.log('Closing...\n');
 }
