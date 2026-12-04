@@ -6,6 +6,8 @@ This unit contains a Node project that will parse data from the `in.xlsx` file a
 
 ## To Install
 
+Requires [Node](https://nodejs.org) 18 or newer.
+
 1. Navigate to the `/01-Download-via-XLSX/` folder
 2. Run `npm install`
 

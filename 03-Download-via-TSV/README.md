@@ -6,6 +6,8 @@ This unit contains a Node project that will parse data from the `in.tsv` file an
 
 ## To Install
 
+Requires [Node](https://nodejs.org) 18 or newer.
+
 1. Navigate to the `/03-Download-via-TSV/` folder
 2. Run `npm install`
 

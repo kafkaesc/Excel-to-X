@@ -20,20 +20,30 @@ function buildDownload(row) {
 // but will slow down the process.
 const printRowLogs = false;
 
-// Give up on a request if the server sends nothing for this many ms
+// Give up on a request if the server sends nothing for this many ms.
 const requestTimeoutMs = 30000;
 
-// Setup objects for axios, file system, stream pipeline, and the file reader
+// Limit for downloads at the same time. Can be updated based on your own
+// machine and the server's tolerance for multiple requests.
+const maxConcurrentDownloads = 4;
+
+// Delay of this many ms between starting requests. Can be updated based
+// on the server's rate limit tolerance.
+const requestDelayMs = 250;
+
+// Setup objects for axios, file system, stream pipeline, timers, and the
+// file reader
 const ax = require('axios');
 const ex = require('exceljs');
 const fs = require('fs');
 const { pipeline } = require('stream/promises');
+const { setTimeout: sleep } = require('timers/promises');
 
 // Initialize empty errors array for logging any failed rows
 const errors = [];
 
-// Initialize empty promises array for tracking all downloads
-const promises = [];
+// Initialize empty jobs array for tracking all downloads
+const jobs = [];
 
 // Remove errors from a previous run
 fs.rmSync('errors.json', { force: true });
@@ -63,6 +73,28 @@ async function download(uri, saveAs, context) {
 	}
 }
 
+// Run every job, keeping at most maxConcurrentDownloads going and starting
+// them at least requestDelayMs apart
+async function runDownloads() {
+	let next = 0;
+	let nextStartAt = 0;
+
+	async function worker() {
+		while (next < jobs.length) {
+			const { uri, saveAs, context } = jobs[next++];
+			const now = Date.now();
+			const startAt = Math.max(now, nextStartAt);
+			nextStartAt = startAt + requestDelayMs;
+			await sleep(startAt - now);
+			await download(uri, saveAs, context);
+		}
+	}
+
+	const workers = [];
+	for (let i = 0; i < maxConcurrentDownloads; i++) workers.push(worker());
+	await Promise.all(workers);
+}
+
 async function main() {
 	const workbook = new ex.Workbook();
 	await workbook.xlsx.readFile(inputFile);
@@ -88,13 +120,13 @@ async function main() {
 				rowData,
 				sheetName: sheet.name,
 			};
-			promises.push(download(uri, saveAs, context));
+			jobs.push({ uri, saveAs, context });
 		});
 	});
 
-	// Once all promises have resolved, check for errors and close
-	await Promise.all(promises);
-	const total = promises.length;
+	// Once all downloads have finished, check for errors and close
+	await runDownloads();
+	const total = jobs.length;
 	const failed = errors.length;
 	if (failed > 0) {
 		const summary = `${total - failed} of ${total} rows downloaded, ${failed} failed (see errors.json)`;
