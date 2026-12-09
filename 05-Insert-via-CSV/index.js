@@ -22,7 +22,7 @@ function buildInsert(row) {
 const printRowLogs = false;
 
 // Setup objects for sqlite access, file system, csv parser, and the file reader
-const sq = require('sqlite3');
+const { Database } = require('node:sqlite');
 const fs = require('node:fs');
 const cp = require('csv-parse');
 const fr = cp.parse({
@@ -33,7 +33,7 @@ const fr = cp.parse({
 	skip_empty_lines: true,
 	trim: true,
 });
-const db = new sq.Database(dbFilename);
+const db = new Database(dbFilename);
 
 // Initialize empty errors array for logging any failed rows
 const errors = [];
@@ -43,12 +43,18 @@ const promises = [];
 
 function insert(sql, params) {
 	const statement = `${sql} ${JSON.stringify(params)}`;
-	db.run(sql, params, (err) => {
-		if (err) {
-			console.error(`Error running:\n${statement}\n${err}`);
-		}
-	});
-	console.log('▶️ ' + statement);
+	// node:sqlite stores a JavaScript number as a decimal, so a text column
+	// would get '1989.0' for 1989. Pass whole numbers as BigInt instead,
+	// which get stored as an INTEGER.
+	const values = params.map((v) => (Number.isSafeInteger(v) ? BigInt(v) : v));
+	try {
+		// The {} argument means "no named parameters", so every value
+		// fills a ? in order, even if the first one is an object
+		db.prepare(sql).run({}, ...values);
+		console.log('▶️ ' + statement);
+	} catch (err) {
+		console.error(`Error running:\n${statement}\n${err}`);
+	}
 }
 
 fs.createReadStream(inputFile)

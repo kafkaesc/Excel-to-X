@@ -6,7 +6,7 @@ This unit contains a Node project that can set up a local SQLite database. Once 
 
 ## To Install
 
-Requires [Node](https://nodejs.org) 20.17 or newer.
+Requires [Node](https://nodejs.org) 26.11 or newer.
 
 1. Navigate to the `/05-Insert-via-CSV/` folder
 2. Run `npm install`

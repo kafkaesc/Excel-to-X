@@ -20,10 +20,9 @@
 	},
 	"homepage": "https://github.com/kafkaesc/Excel-to-X#readme",
 	"dependencies": {
-		"exceljs": "^4.4.0",
-		"sqlite3": "^6.0.1"
+		"exceljs": "^4.4.0"
 	},
 	"engines": {
-		"node": ">=20.17"
+		"node": ">=26.11"
 	}
 }
