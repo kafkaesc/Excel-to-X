@@ -33,28 +33,93 @@ const fr = cp.parse({
 	skip_empty_lines: true,
 	trim: true,
 });
-const db = new Database(dbFilename);
 
 // Initialize empty errors array for logging any failed rows
 const errors = [];
 
-// Initialize empty promises array for tracking SQL inserts
-const promises = [];
+// Initialize empty jobs array for tracking all inserts
+const jobs = [];
 
-function insert(sql, params) {
-	const statement = `${sql} ${JSON.stringify(params)}`;
-	// node:sqlite stores a JavaScript number as a decimal, so a text column
-	// would get '1989.0' for 1989. Pass whole numbers as BigInt instead,
-	// which get stored as an INTEGER.
-	const values = params.map((v) => (Number.isSafeInteger(v) ? BigInt(v) : v));
+// Remove errors from a previous run
+fs.rmSync('errors.json', { force: true });
+
+function insert(db, context) {
 	try {
+		const { sql, params } = buildInsert(context.rowData);
+
+		// node:sqlite stores a JavaScript number as a decimal, so a text column
+		// would get '1989.0' for 1989. Pass whole numbers as BigInt instead,
+		// which get stored as an INTEGER.
+		const values = params.map((v) =>
+			Number.isSafeInteger(v) ? BigInt(v) : v,
+		);
+
 		// The {} argument means "no named parameters", so every value
 		// fills a ? in order, even if the first one is an object
 		db.prepare(sql).run({}, ...values);
-		console.log('▶️ ' + statement);
+		console.log(`▶️ ${sql} ${JSON.stringify(params)}`);
 	} catch (err) {
-		console.error(`Error running:\n${statement}\n${err}`);
+		const errMessage = `Error on row '${context.row}' inserting into '${dbFilename}'`;
+		errors.push({
+			// Copy the message, which JSON.stringify would otherwise leave out
+			caughtError: { ...err, message: err.message },
+			message: errMessage,
+			rowData: context.rowData,
+		});
 	}
+}
+
+// Insert every job in one transaction, then report the results
+function insertAll() {
+	// Opening a missing database would create an empty one, so stop instead
+	if (!fs.existsSync(dbFilename)) {
+		console.log(
+			`Could not find ${dbFilename}. Run "npm run setup-db" first.\n`,
+		);
+		process.exitCode = 1;
+		return;
+	}
+
+	const db = new Database(dbFilename);
+	let rolledBack = false;
+	try {
+		// One transaction is much faster than saving each row on its own,
+		// and a failed row only undoes itself, not the rows around it
+		db.exec('BEGIN');
+		for (const context of jobs) {
+			insert(db, context);
+
+			// A severe error (e.g. a full disk) rolls back the whole run
+			if (!db.isTransaction) {
+				rolledBack = true;
+				break;
+			}
+		}
+		if (!rolledBack) db.exec('COMMIT');
+	} finally {
+		db.close();
+	}
+
+	const total = jobs.length;
+	const failed = errors.length;
+	if (failed > 0) {
+		fs.writeFile('errors.json', JSON.stringify(errors), () => {});
+	}
+	if (rolledBack) {
+		console.log(
+			`\nThe database rolled back the run, no rows were inserted (see errors.json)\n`,
+		);
+		process.exitCode = 1;
+	} else if (failed > 0) {
+		const summary = `${total - failed} of ${total} rows inserted, ${failed} failed (see errors.json)`;
+		console.log(`\n${summary}\n`);
+
+		// Exit with a failure code
+		process.exitCode = 1;
+	} else {
+		console.log(`\nAll ${total} rows inserted, no errors found\n`);
+	}
+	console.log('Closing...\n');
 }
 
 fs.createReadStream(inputFile)
@@ -65,20 +130,10 @@ fs.createReadStream(inputFile)
 		const rowNumber = info.records + info.empty_lines + 1;
 
 		if (printRowLogs) console.log(`Row ${rowNumber}: `, row);
-		const { sql, params } = buildInsert(row);
-		insert(sql, params);
+		const context = { row: rowNumber, rowData: row };
+		jobs.push(context);
 	})
 	.on('end', () => {
-		// Once all promises have resolved, check for errors and close
-		Promise.all(promises).then(() => {
-			if (errors.length > 0) {
-				const errMessage = `\n${errors.length} error(s) found, logging to errors.json\n`;
-				console.log(errMessage);
-				fs.writeFile('errors.json', JSON.stringify(errors), () => {});
-			} else {
-				console.log('\nDownloads finished, no errors found\n');
-			}
-			db.close();
-			console.log('Closing...\n');
-		});
+		// Once every row has been read, insert them and report
+		insertAll();
 	});
