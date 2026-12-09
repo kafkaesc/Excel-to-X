@@ -35,9 +35,9 @@ const requestDelayMs = 250;
 // file reader
 const ax = require('axios');
 const ex = require('exceljs');
-const fs = require('fs');
-const { pipeline } = require('stream/promises');
-const { setTimeout: sleep } = require('timers/promises');
+const fs = require('node:fs');
+const { pipeline } = require('node:stream/promises');
+const { setTimeout: sleep } = require('node:timers/promises');
 
 // Initialize empty errors array for logging any failed rows
 const errors = [];

@@ -23,7 +23,7 @@ const printRowLogs = false;
 
 // Setup objects for sqlite access, file system, csv parser, and the file reader
 const sq = require('sqlite3');
-const fs = require('fs');
+const fs = require('node:fs');
 const cp = require('csv-parse');
 const fr = cp.parse({
 	bom: true,
