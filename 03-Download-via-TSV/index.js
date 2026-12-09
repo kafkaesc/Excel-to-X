@@ -34,9 +34,9 @@ const requestDelayMs = 250;
 // Setup objects for axios, file system, stream pipeline, timers, csv parser,
 // and the file reader
 const ax = require('axios');
-const fs = require('fs');
-const { pipeline } = require('stream/promises');
-const { setTimeout: sleep } = require('timers/promises');
+const fs = require('node:fs');
+const { pipeline } = require('node:stream/promises');
+const { setTimeout: sleep } = require('node:timers/promises');
 const cp = require('csv-parse');
 const fr = cp.parse({
 	bom: true,
