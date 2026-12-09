@@ -1,13 +1,20 @@
 console.log('Running Insert-via-XLSX...\n');
 
+// Resolve relative paths from this script's folder.
+process.chdir(__dirname);
+
 const dbFilename = 'music.db';
+
+// Set to true to log each row as it's processed. Useful for debugging,
+// but will slow down the process.
+const printRowLogs = false;
 
 // Setup objects for sqlite access and the file reader
 const ex = require('exceljs');
 const sq = require('sqlite3');
 const db = new sq.Database(dbFilename);
 
-// Initiate empty errors array for logging any failed rows
+// Initialize empty errors array for logging any failed rows
 const errors = [];
 
 function insertSong(title, artist, album, year) {
@@ -43,8 +50,8 @@ async function main() {
 				rowData[headers[colNumber]] = cell.value;
 			});
 
-			// Uncomment below to log the data on each row
-			// console.log(`${sheet.name} Row ${rowNumber - 1}: `, rowData);
+			if (printRowLogs)
+				console.log(`${sheet.name} Row ${rowNumber - 1}: `, rowData);
 			insertSong(
 				rowData.Title,
 				rowData.Artist,
