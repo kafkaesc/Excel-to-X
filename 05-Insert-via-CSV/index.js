@@ -13,7 +13,14 @@ const printRowLogs = false;
 const sq = require('sqlite3');
 const fs = require('fs');
 const cp = require('csv-parse');
-const fr = cp.parse({ columns: true, delimiter: ',' });
+const fr = cp.parse({
+	bom: true,
+	columns: true,
+	delimiter: ',',
+	info: true,
+	skip_empty_lines: true,
+	trim: true,
+});
 const db = new sq.Database(dbFilename);
 
 // Initialize empty errors array for logging any failed rows
@@ -38,13 +45,15 @@ function sani(st) {
 	return st.replace(/\'/g, "''");
 }
 
-let i = 1;
 fs.createReadStream('in.csv')
 	.pipe(fr)
-	.on('data', (row) => {
-		if (printRowLogs) console.log(`Row ${i}: `, row);
+	.on('data', ({ record: row, info }) => {
+		// Row number as it appears in Excel: the header row, plus any blank
+		// rows and data rows up to and including this one
+		const rowNumber = info.records + info.empty_lines + 1;
+
+		if (printRowLogs) console.log(`Row ${rowNumber}: `, row);
 		insertSong(row.Title, row.Artist, row.Album, row.Year);
-		i++;
 	})
 	.on('end', () => {
 		// Once all promises have resolved, check for errors and close

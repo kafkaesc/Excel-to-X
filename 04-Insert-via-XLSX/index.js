@@ -51,7 +51,7 @@ async function main() {
 			});
 
 			if (printRowLogs)
-				console.log(`${sheet.name} Row ${rowNumber - 1}: `, rowData);
+				console.log(`${sheet.name} Row ${rowNumber}: `, rowData);
 			insertSong(
 				rowData.Title,
 				rowData.Artist,
