@@ -3,7 +3,19 @@ console.log('Running Insert-via-CSV...\n');
 // Resolve relative paths from this script's folder.
 process.chdir(__dirname);
 
+// Job settings: edit these for each spreadsheet
 const dbFilename = 'music.db';
+const inputFile = 'in.csv';
+
+// Build the SQL and its values for one row. Row keys are the column
+// headers from the first row of the file. Each ? in the SQL is
+// filled in, in order, with the matching value from params.
+function buildInsert(row) {
+	return {
+		sql: 'INSERT INTO Songs (Title, Artist, Album, Year) VALUES (?, ?, ?, ?)',
+		params: [row['Title'], row['Artist'], row['Album'], row['Year']],
+	};
+}
 
 // Set to true to log each row as it's processed. Useful for debugging,
 // but will slow down the process.
@@ -29,23 +41,17 @@ const errors = [];
 // Initialize empty promises array for tracking SQL inserts
 const promises = [];
 
-function insertSong(title, artist, album, year) {
-	const sqlScript = `INSERT INTO Songs (Title, Artist, Album, Year) VALUES ('${sani(
-		title,
-	)}', '${sani(artist)}', '${sani(album)}', ${year})`;
-	db.run(sqlScript, [], (err) => {
+function insert(sql, params) {
+	const statement = `${sql} ${JSON.stringify(params)}`;
+	db.run(sql, params, (err) => {
 		if (err) {
-			console.error(`Error running:\n${sqlScript}\n${err}`);
+			console.error(`Error running:\n${statement}\n${err}`);
 		}
 	});
-	console.log('▶️ ' + sqlScript);
+	console.log('▶️ ' + statement);
 }
 
-function sani(st) {
-	return st.replace(/\'/g, "''");
-}
-
-fs.createReadStream('in.csv')
+fs.createReadStream(inputFile)
 	.pipe(fr)
 	.on('data', ({ record: row, info }) => {
 		// Row number as it appears in Excel: the header row, plus any blank
@@ -53,7 +59,8 @@ fs.createReadStream('in.csv')
 		const rowNumber = info.records + info.empty_lines + 1;
 
 		if (printRowLogs) console.log(`Row ${rowNumber}: `, row);
-		insertSong(row.Title, row.Artist, row.Album, row.Year);
+		const { sql, params } = buildInsert(row);
+		insert(sql, params);
 	})
 	.on('end', () => {
 		// Once all promises have resolved, check for errors and close

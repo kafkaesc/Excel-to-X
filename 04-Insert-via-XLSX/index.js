@@ -3,7 +3,19 @@ console.log('Running Insert-via-XLSX...\n');
 // Resolve relative paths from this script's folder.
 process.chdir(__dirname);
 
+// Job settings: edit these for each spreadsheet
 const dbFilename = 'music.db';
+const inputFile = 'in.xlsx';
+
+// Build the SQL and its values for one row. Row keys are the column
+// headers from the first row of the sheet. Each ? in the SQL is
+// filled in, in order, with the matching value from params.
+function buildInsert(row) {
+	return {
+		sql: 'INSERT INTO Songs (Title, Artist, Album, Year) VALUES (?, ?, ?, ?)',
+		params: [row['Title'], row['Artist'], row['Album'], row['Year']],
+	};
+}
 
 // Set to true to log each row as it's processed. Useful for debugging,
 // but will slow down the process.
@@ -17,25 +29,19 @@ const db = new sq.Database(dbFilename);
 // Initialize empty errors array for logging any failed rows
 const errors = [];
 
-function insertSong(title, artist, album, year) {
-	const sqlScript = `INSERT INTO Songs (Title, Artist, Album, Year) VALUES ('${sani(
-		title,
-	)}', '${sani(artist)}', '${sani(album)}', ${year})`;
-	db.run(sqlScript, [], (err) => {
+function insert(sql, params) {
+	const statement = `${sql} ${JSON.stringify(params)}`;
+	db.run(sql, params, (err) => {
 		if (err) {
-			console.error(`Error running:\n${sqlScript}\n${err}`);
+			console.error(`Error running:\n${statement}\n${err}`);
 		}
 	});
-	console.log('▶️ ' + sqlScript);
-}
-
-function sani(st) {
-	return st.replace(/\'/g, "''");
+	console.log('▶️ ' + statement);
 }
 
 async function main() {
 	const workbook = new ex.Workbook();
-	await workbook.xlsx.readFile('./in.xlsx');
+	await workbook.xlsx.readFile(inputFile);
 
 	workbook.eachSheet((sheet) => {
 		const headers = {};
@@ -52,12 +58,8 @@ async function main() {
 
 			if (printRowLogs)
 				console.log(`${sheet.name} Row ${rowNumber}: `, rowData);
-			insertSong(
-				rowData.Title,
-				rowData.Artist,
-				rowData.Album,
-				rowData.Year,
-			);
+			const { sql, params } = buildInsert(rowData);
+			insert(sql, params);
 		});
 	});
 }
