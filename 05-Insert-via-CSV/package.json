@@ -22,5 +22,8 @@
 	"dependencies": {
 		"csv-parse": "^7.0.3",
 		"sqlite3": "^6.0.1"
+	},
+	"engines": {
+		"node": ">=20.17"
 	}
 }
