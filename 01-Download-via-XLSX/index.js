@@ -141,4 +141,8 @@ async function main() {
 	console.log('Closing...\n');
 }
 
-main();
+main().catch((err) => {
+	// Report anything that stops the run early, e.g., a missing input file
+	console.log(`\nCould not finish: ${err.message}\n`);
+	process.exitCode = 1;
+});
