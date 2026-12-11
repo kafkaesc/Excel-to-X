@@ -103,9 +103,8 @@ async function runDownloads() {
 	await Promise.all(workers);
 }
 
-fs.createReadStream(inputFile)
-	.pipe(fr)
-	.on('data', ({ record: row, info }) => {
+async function main() {
+	fr.on('data', ({ record: row, info }) => {
 		// Row number as it appears in Excel: the header row, plus any blank
 		// rows and data rows up to and including this one
 		const rowNumber = info.records + info.empty_lines + 1;
@@ -114,24 +113,30 @@ fs.createReadStream(inputFile)
 		const { uri, saveAs } = buildDownload(row);
 		const context = { row: rowNumber, rowData: row };
 		jobs.push({ uri, saveAs, context });
-	})
-	.on('end', () => {
-		// Once all downloads have finished, check for errors and close
-		runDownloads().then(() => {
-			const total = jobs.length;
-			const failed = errors.length;
-			if (failed > 0) {
-				const summary = `${total - failed} of ${total} rows downloaded, ${failed} failed (see errors.json)`;
-				console.log(`\n${summary}\n`);
-				fs.writeFile('errors.json', JSON.stringify(errors), () => {});
-
-				// Exit with a failure code
-				process.exitCode = 1;
-			} else {
-				console.log(
-					`\nAll ${total} rows downloaded, no errors found\n`,
-				);
-			}
-			console.log('Closing...\n');
-		});
 	});
+
+	// Read the whole file.
+	await pipeline(fs.createReadStream(inputFile), fr);
+
+	// Once all downloads have finished, check for errors and close
+	await runDownloads();
+	const total = jobs.length;
+	const failed = errors.length;
+	if (failed > 0) {
+		const summary = `${total - failed} of ${total} rows downloaded, ${failed} failed (see errors.json)`;
+		console.log(`\n${summary}\n`);
+		fs.writeFile('errors.json', JSON.stringify(errors), () => {});
+
+		// Exit with a failure code
+		process.exitCode = 1;
+	} else {
+		console.log(`\nAll ${total} rows downloaded, no errors found\n`);
+	}
+	console.log('Closing...\n');
+}
+
+main().catch((err) => {
+	// Report anything that stops the run early, e.g., a missing input file
+	console.log(`\nCould not finish: ${err.message}\n`);
+	process.exitCode = 1;
+});
