@@ -85,7 +85,9 @@ async function runDownloads() {
 			const now = Date.now();
 			const startAt = Math.max(now, nextStartAt);
 			nextStartAt = startAt + requestDelayMs;
+			// eslint-disable-next-line no-await-in-loop -- spaces out requests
 			await sleep(startAt - now);
+			// eslint-disable-next-line no-await-in-loop -- limits concurrency
 			await download(uri, saveAs, context);
 		}
 	}
